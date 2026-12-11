@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where is the Land of Opportunity?</title>
+<meta name="claude:search" content="An interactive replication website of Chetty, Hendren, Kline and Saez (2014). Tabs for the paper, three results (income ladder chart, commuting-zone bubble chart, regression table with toggles) and exam questions. Clean white layout with finding-first headlines, result cards and expandable method notes.">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  /* VOICE: clear and scientific, written for fellow students; every heading states a finding.
+     IDEA: the workshop's structure, literally: paper, results, questions; one control per thing a reader wants to know.
+     PICTURE: one annotated chart and one interactive regression table.
+     COLOUR/TYPE: white, slate ink, one deep blue for data, orange only for our extension; system sans throughout.
+     LAYOUT: compact header with three tabs; each results tab runs finding, chart, result card, details, questions. */
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#ffffff; --soft:#f8fafc; --accent:#1d4ed8; --accent-soft:#eff6ff; --warm:#ea580c; --warm-soft:#fff7ed; --good:#15803d; }
+  * { box-sizing:border-box; min-width:0; } [hidden]{display:none!important}
+  body { margin:0; background:var(--bg); color:var(--ink); font:16.5px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; overflow-x:clip; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  .wrap { max-width:960px; margin:0 auto; padding:0 22px; }
+  header { border-bottom:1px solid var(--line); background:var(--soft); }
+  header .wrap { padding-top:28px; }
+  .eyebrow { font-size:13px; color:var(--muted); }
+  h1 { font-size:clamp(28px,4.4vw,40px); line-height:1.1; margin:6px 0 6px; letter-spacing:-.02em; }
+  .by { font-size:14px; color:var(--muted); margin:0 0 18px; }
+  nav { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; }
+  nav a { flex:none; text-decoration:none; color:var(--muted); font-weight:600; font-size:15px; padding:11px 16px; border:1px solid transparent; border-bottom:0; border-radius:10px 10px 0 0; margin-bottom:-1px; }
+  nav a:hover { color:var(--ink); }
+  nav a.on { color:var(--ink); background:var(--bg); border-color:var(--line); }
+  nav a:focus-visible, button:focus-visible, summary:focus-visible, .pager a:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+  section.page { display:none; padding:34px 0 20px; } section.page.on { display:block; }
+  .label { font-size:13px; font-weight:600; color:var(--accent); margin-bottom:6px; }
+  h2 { font-size:clamp(24px,3.4vw,32px); line-height:1.15; margin:0 0 10px; letter-spacing:-.015em; text-wrap:balance; }
+  .sub { font-size:19px; line-height:1.45; color:#334155; font-weight:500; margin:0 0 14px; max-width:760px; }
+  h3 { font-size:17px; margin:0 0 6px; }
+  p { margin:0 0 14px; } .intro { max-width:740px; color:#334155; font-size:17px; }
+  .summary { border:1px solid var(--line); border-radius:14px; padding:24px 26px; background:var(--bg); }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px 28px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
+  .kpi { background:var(--soft); border-radius:10px; padding:14px 16px; }
+  .kpi b { display:block; font-size:28px; line-height:1.1; letter-spacing:-.02em; color:var(--accent); }
+  .kpi span { font-size:13.5px; color:var(--muted); line-height:1.45; display:block; margin-top:4px; }
+  .summary ol { margin:4px 0 0; padding-left:20px; } .summary li { margin-bottom:8px; }
+  .figure { border:1px solid var(--line); border-radius:14px; padding:18px 20px 8px; margin:20px 0; }
+  .figure .ftitle { font-weight:700; font-size:16px; margin-bottom:2px; }
+  .figure .fsub { font-size:14px; color:var(--muted); margin-bottom:12px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; margin-bottom:8px; font-size:14px; }
+  .seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+  .seg button { border:0; background:#fff; padding:8px 13px; min-height:38px; font-size:14px; cursor:pointer; color:var(--muted); font-weight:600; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button.on { background:var(--ink); color:#fff; }
+  select { font-size:15px; padding:8px 10px; border-radius:9px; border:1px solid var(--line); background:#fff; min-height:40px; margin-left:6px; }
+  .slider { display:flex; align-items:center; gap:8px; } .slider input { width:130px; accent-color:var(--warm); } .slider output { font-weight:700; color:var(--warm); min-width:26px; }
+  .toggle { display:inline-flex; align-items:center; gap:7px; cursor:pointer; } .toggle input { accent-color:var(--warm); width:17px; height:17px; }
+  .readout { background:var(--soft); border-radius:9px; padding:11px 14px; font-size:14.5px; margin:4px 0 10px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-weight:700; } .pill.b { background:var(--warm-soft); color:var(--warm); } .pill.m { background:var(--accent-soft); color:var(--accent); }
+  .chart { width:100%; height:430px; }
+  .note { font-size:13px; color:var(--muted); line-height:1.5; }
+  .result { background:var(--accent-soft); border:1px solid #dbeafe; border-radius:14px; padding:16px 20px; margin:20px 0; }
+  .result .rl { font-size:13px; font-weight:700; color:var(--accent); margin-bottom:4px; }
+  .result p { margin:0; } .result strong { font-size:18px; display:block; margin-bottom:4px; line-height:1.35; }
+  details.more { border:1px solid var(--line); border-radius:12px; margin:10px 0; }
+  details.more summary { cursor:pointer; list-style:none; padding:13px 18px; font-weight:600; font-size:15px; }
+  details.more summary::-webkit-details-marker{display:none} details.more summary::after { content:"+"; float:right; color:var(--muted); } details.more[open] summary::after { content:"−"; }
+  details.more .body { padding:0 18px 12px; font-size:15px; } details.more .body p { margin:0 0 10px; }
+  .eq { font-family:"Cambria Math","Times New Roman",serif; font-size:16px; background:var(--soft); border-radius:8px; padding:10px 14px; margin:4px 0 12px; overflow-x:auto; white-space:nowrap; }
+  table { width:100%; border-collapse:collapse; font-size:14.5px; margin:6px 0 10px; }
+  th, td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
+  th { font-size:12.5px; color:var(--muted); font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; } td.bar { width:36%; }
+  .barbox { position:relative; height:16px; background:#f1f5f9; border-radius:3px; }
+  .barbox .zero { position:absolute; left:50%; top:-3px; bottom:-3px; width:1px; background:#94a3b8; }
+  .barbox .fill { position:absolute; top:0; bottom:0; border-radius:3px; transition:all .35s ease; }
+  .barbox .ci { position:absolute; top:7px; height:2px; background:rgba(15,23,42,.55); transition:all .35s ease; }
+  tr.insig td:not(.bar) { color:#94a3b8; }
+  .qhead { margin:34px 0 4px; padding-top:22px; border-top:2px solid var(--ink); }
+  .q { border:1px solid var(--line); border-radius:12px; margin:14px 0; overflow:hidden; }
+  .q .head { padding:16px 20px 6px; } .q .lvl { font-size:13px; font-weight:700; }
+  .lvl.e, .lvl.m, .lvl.h { color:var(--warm); }
+  .bh { position:relative; display:inline-block; }
+  .bh::after { content:"\02C6"; position:absolute; left:50%; transform:translateX(-50%); top:-.08em; line-height:1; font-size:1.1em; }
+  .q ol { margin:4px 0 6px; padding-left:22px; }
+  .q details { border-top:1px solid var(--line); }
+  .q summary { cursor:pointer; padding:12px 20px; font-size:14.5px; font-weight:600; color:var(--accent); list-style:none; }
+  .q summary::-webkit-details-marker{display:none} .q summary::before{content:"▸ "} .q details[open] summary::before{content:"▾ "}
+  .q .ans { padding:2px 20px 12px; background:var(--soft); }
+  .pager { display:flex; justify-content:space-between; gap:12px; margin:30px 0 10px; padding-top:18px; border-top:1px solid var(--line); }
+  .pager a { text-decoration:none; font-weight:600; font-size:15px; color:var(--ink); padding:11px 16px; border:1px solid var(--line); border-radius:10px; }
+  .pager a.next { margin-left:auto; background:var(--ink); color:#fff; border-color:var(--ink); }
+  .pager small { display:block; font-size:12px; font-weight:500; opacity:.7; }
+  footer { border-top:1px solid var(--line); background:var(--soft); margin-top:40px; padding:24px 0 36px; font-size:14px; color:var(--muted); }
+  footer a, .summary a { color:var(--accent); }
+  @media (max-width:700px){ .grid2,.grid3{grid-template-columns:minmax(0,1fr)} .chart{height:360px} td.bar{width:26%} }
+  @media (max-width:480px){ td.bar, th.barh { display:none } }
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="eyebrow">An interactive replication</div>
+  <h1>Where is the Land of Opportunity?</h1>
+  <p class="by">Based on Chetty, Hendren, Kline &amp; Saez (2014), <em>Quarterly Journal of Economics</em></p>
+  <nav>
+    <a href="#paper">The paper</a>
+    <a href="#ladder">Parents and children</a>
+    <a href="#places">Where you grow up</a>
+    <a href="#table">What predicts mobility</a>
+    <a href="#quiz">Exam questions</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="paper" class="page">
+  <div class="summary">
+    <div class="label">The paper in brief</div>
+    <h2>Parents matter, and so does where you grow up</h2>
+    <div class="grid2">
+      <div><h3>Research question</h3><p>How strongly does a child's income as an adult depend on the income of their parents? And is this link the same everywhere in the United States?</p></div>
+      <div><h3>Data and method</h3><p>Tax records of almost 10 million Americans born in 1980–82, each linked to their parents. Parents and children are ranked by income (0 = poorest, 100 = richest), and the authors measure how much the child's rank rises with the parents' rank.</p></div>
+    </div>
+    <div class="grid3">
+      <div class="kpi"><b>0.34</b><span>If parents stand 10 percentiles higher on the income ladder, their children end up on average 3.4 percentiles higher.</span></div>
+      <div class="kpi"><b>4.4% vs 12.9%</b><span>Chance that a child from the poorest fifth of families reaches the richest fifth: in Charlotte vs. in San Jose.</span></div>
+      <div class="kpi"><b>9.9 million</b><span>Children born 1980–82 whose tax records the authors link to their parents' records.</span></div>
+    </div>
+    <h3>Main takeaways</h3>
+    <ol>
+      <li><strong>Parental income matters, in a remarkably simple way:</strong> the child's rank rises almost linearly with the parents' rank.</li>
+      <li><strong>The area matters a lot:</strong> children from equally poor families do much better in some areas than in others.</li>
+      <li><strong>High-mobility areas look different:</strong> less segregation and inequality, better schools, more social capital and more two-parent families. These are correlations, not proven causes.</li>
+    </ol>
+  </div>
+  <div class="pager"><a class="next" href="#ladder"><small>Next</small>Parents and children →</a></div>
+</section>
+
+<section id="ladder" class="page">
+  <div class="label">Result 1 · Replication of Table I and Figure IIa</div>
+  <h2>Richer parents, higher-ranked children</h2>
+  <p class="intro">Parents and children are ranked by income within their own generation, from 0 (poorest) to 100 (richest). Each dot below is one percentile of parents; its height is the average rank their children reach at about age 30.</p>
+  <div class="figure">
+    <div class="ftitle">How do children's outcomes change with their parents' income rank?</div>
+    <div class="fsub">Choose an outcome. Tick the box to test whether one straight line is enough (our extension).</div>
+    <div class="controls">
+      <div class="seg" id="outcomeSeg">
+        <button data-k="rank" class="on">Child's income rank</button>
+        <button data-k="college">Goes to college</button>
+        <button data-k="teen">Teen birth (daughters)</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="pwToggle"> Show separate slopes for the poorest and the richest</label>
+    </div>
+    <div class="controls" id="kinkControls" style="display:none">
+      <div class="slider">Bottom break at <input type="range" id="kLo" min="3" max="30" value="10"><output id="kLoOut">10</output></div>
+      <div class="slider">Top break at <input type="range" id="kHi" min="70" max="97" value="90"><output id="kHiOut">90</output></div>
+    </div>
+    <div class="readout" id="ladderReadout"></div>
+    <div id="ladderChart" class="chart"></div>
+    <p class="note">Source: Opportunity Insights, national statistics by parent income percentile (9,867,736 children born 1980–82). Black line: OLS regression line, weighted by children per percentile. Orange line: separate slopes (our piecewise linear extension).</p>
+  </div>
+  <div class="result">
+    <div class="rl">What the chart shows</div>
+    <p><strong>The slope of the regression line is 0.34: a 10 percentile higher parent rank goes with a 3.4 percentile higher child rank.</strong> The dots lie almost on a straight line, from about rank 30 for the poorest parents to 68 for the richest. The orange line is steeper at the very bottom (0.70) and slightly at the top (0.41) than in the middle (0.33). This is an association, not the causal effect of parental income.</p>
+  </div>
+  <details class="more"><summary>Method and assumptions</summary><div class="body">
+      <div class="eq">Child rank<sub>i</sub> = β<sub>1</sub> + β<sub>2</sub> · Parent rank<sub>i</sub> + ε<sub>i</sub></div>
+      <p>Estimated by OLS on the 100 published percentile averages, weighted by the number of children; this reproduces the paper's β<sub>2</sub> (0.3407 vs. 0.341). The slope is descriptive: omitted family traits (education, wealth) rule out a causal reading.</p>
+      <p><strong>Extension:</strong> a piecewise linear fit with kinks at the 10th and 90th percentile gives slopes of 0.70, 0.33 and 0.41; both differences to the middle are significant, but the bottom slope depends on where the kink is placed.</p>
+    </div></details>
+  <div class="pager"><a href="#paper"><small>Previous</small>← The paper</a><a class="next" href="#places"><small>Next</small>Where you grow up →</a></div>
+</section>
+
+<section id="places" class="page">
+  <div class="label">Result 2 · Differences across areas</div>
+  <h2>Where you grow up matters</h2>
+  <p class="intro">The authors repeat the analysis for about 700 areas across the US. Each area is a <strong>commuting zone</strong>: a city with its surroundings. For every area they measure <strong>absolute upward mobility</strong>: where children from lower-income families end up on the income ladder, on average (from 0 to 100).</p>
+  <div class="figure">
+    <div class="ftitle">How does absolute upward mobility relate to local features?</div>
+    <div class="fsub">Pick a feature. Each bubble is one area; bigger bubbles have more people. Hover over a bubble to see its name.</div>
+    <div class="controls">
+      <label>Feature:
+        <select id="czVar">
+          <option value="cs_fam_wkidsinglemom">Share of single mothers</option>
+          <option value="cs00_seg_inc_pov25">Segregation of poverty</option>
+          <option value="gini99">Income inequality (Gini)</option>
+          <option value="score_r">School quality (test scores)</option>
+          <option value="scap_ski90pcm">Social capital</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="czWeight"> Bigger areas count more</label>
+    </div>
+    <div class="readout" id="czReadout"></div>
+    <div id="czChart" class="chart"></div>
+    <p class="note">Source: Online Data Tables V and VIII of the paper; 692 areas with at least 250 children and complete data. Black line: trend line.</p>
+  </div>
+  <div class="result">
+    <div class="rl">What the chart shows</div>
+    <p><strong>Children from similar lower-income families end up in very different positions on the income ladder depending on the area they grow up in, from about 27 to 64.</strong> The trend line falls with single mothers, segregation and inequality, and rises with school quality and social capital. These are correlations: they do not show that changing a feature would change mobility.</p>
+  </div>
+  <details class="more"><summary>Method and assumptions</summary><div class="body">
+      <p>Absolute upward mobility is the predicted child rank at the 25th parent percentile from a rank-rank regression run separately in each area (commuting zone). Sample: 692 areas with at least 250 children and complete data. The trend line is a simple OLS fit (optionally population-weighted), so it shows correlations only.</p>
+    </div></details>
+  <div class="pager"><a href="#ladder"><small>Previous</small>← Parents and children</a><a class="next" href="#table"><small>Next</small>What predicts mobility →</a></div>
+</section>
+
+<section id="table" class="page">
+  <div class="label">Result 3 · All five features at once (our robustness check)</div>
+  <h2>What predicts mobility</h2>
+  <p class="intro">On the previous page, each feature was looked at on its own. But many features go together: unequal areas, for example, are often also segregated. Here we look at all five at the same time, to see which one still matters once the others are taken into account.</p>
+  <div class="figure">
+    <div class="ftitle">How much does each feature matter when we compare all five at once?</div>
+    <div class="fsub">Each number shows by how many percentiles absolute upward mobility changes when an area has clearly more of a feature (one standard deviation, a typical difference between areas), with the other four kept the same. Use the switches to count in different ways.</div>
+    <div class="controls"><span>Counting:</span><div class="seg" id="wSeg"><button data-v="0" class="on">Every area the same</button><button data-v="1">Bigger areas more</button></div>
+      <span>Compare:</span><div class="seg" id="feSeg"><button data-v="0" class="on">Across the whole US</button><button data-v="1">Only within each state</button></div></div>
+    <table id="regTable">
+      <thead><tr><th>Local feature</th><th style="text-align:right">Effect</th><th style="text-align:right">Std. error</th><th class="barh">Effect and 95% range</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="readout" id="tableReadout"></div>
+    <p class="note">Source: our estimates (Table 3 of our report), based on the paper's online data. Stars show how confident we can be that an effect is not zero: *** very confident (p&lt;0.01), ** confident (p&lt;0.05), * weak evidence (p&lt;0.1). Grey rows: no clear evidence. The thin line on each bar is the 95% range.</p>
+  </div>
+  <div class="result">
+    <div class="rl">What the table shows</div>
+    <p><strong>Only the share of single mothers matters in all four versions: areas with more single mothers have lower absolute upward mobility.</strong> Its effect stays clearly negative however we count (between −3.1 and −1.7, always ***). Social capital looks important at first (+1.6) but drops to about zero when bigger areas count more and we only compare within states. These are associations, not causes: families choose where to live.</p>
+  </div>
+  <details class="more"><summary>Method and assumptions</summary><div class="body">
+      <div class="eq">AbsMob<sub>c</sub> = α + Σ<sub>k</sub> β<sub>k</sub> z<sub>kc</sub> + γ<sub>s(c)</sub> + ε<sub>c</sub></div>
+      <p>The five features z<sub>kc</sub> are standardised; γ<sub>s(c)</sub> are state fixed effects. Standard errors are clustered by state, because areas in the same state share policies and shocks. Sorting and omitted local factors rule out a causal reading.</p>
+    </div></details>
+  <div class="pager"><a href="#places"><small>Previous</small>← Where you grow up</a><a class="next" href="#quiz"><small>Next</small>Exam questions →</a></div>
+</section>
+
+
+<section id="quiz" class="page">
+  <div class="label">Exam questions</div>
+  <h2>Test yourself</h2>
+  <div class="q">
+    <div class="head">
+      <div class="lvl e">Question 1 · Warm-up</div>
+      <p>The paper estimates <em>Child rank<sub>i</sub> = β<sub>1</sub> + β<sub>2</sub> · Parent rank<sub>i</sub> + ε<sub>i</sub></em> and finds <span class="bh">β</span><sub>2</sub> = 0.341 (s.e. 0.0003).</p>
+      <ol type="a">
+        <li>Interpret <span class="bh">β</span><sub>2</sub> in one sentence.</li>
+        <li>Two children grow up with parents at the 20th and the 80th percentile. What is the predicted difference in their adult income ranks?</li>
+        <li>Is 0.341 the causal effect of parental income on child income? Name one reason why or why not.</li>
+      </ol>
+    </div>
+    <details><summary>Show solution</summary><div class="ans">
+      <p><strong>a)</strong> A child whose parents are one percentile higher in the parent income distribution is, on average, 0.341 percentiles higher in the child income distribution at about age 30.</p>
+      <p><strong>b)</strong> 60 × 0.341 ≈ 20.5 percentiles. Because the relationship is almost linear (see the chart on the page "Parents and children"), the prediction is reliable in this range.</p>
+      <p><strong>c)</strong> No. The regression has no controls, so <span class="bh">β</span><sub>2</sub> is a descriptive slope (best linear predictor). Parent income is correlated with unobserved family traits (education, wealth, networks, ability) that also raise child income. Omitting them biases a causal reading upwards. The authors themselves describe the estimates as descriptive.</p>
+    </div></details>
+  </div>
+  <div class="q">
+    <div class="head">
+      <div class="lvl m">Question 2 · Specification choice</div>
+      <p>Instead of ranks, one can regress log child income on log parent income. The paper reports an elasticity of 0.344 if children with zero income are dropped, 0.618 if their income is set to $1, and 0.413 if it is set to $1,000. The rank-rank slope is 0.341 in all cases.</p>
+      <ol type="a">
+        <li>Why does the elasticity change so much while the rank slope does not?</li>
+        <li>Children with zero income are more common in poor families (18% in the lowest parent percentile vs. 5% in the highest). In which direction does dropping them bias the elasticity, and why?</li>
+        <li>Child income is measured at about age 30. Children from richer families often have steeper earnings growth later in life. What type of bias could this cause and in which direction? How do the authors check it?</li>
+      </ol>
+    </div>
+    <details><summary>Show solution</summary><div class="ans">
+      <p><strong>a)</strong> log(0) is undefined, so zeros must be dropped or recoded. The recoded value is arbitrary but has a large effect on the log scale (log 1 = 0 vs. log 1000 ≈ 6.9), which shifts the poorest observations a lot. Ranks only use the ordering: a child with zero income is at the bottom regardless of how zero is coded.</p>
+      <p><strong>b)</strong> Downward (towards zero). Dropping zeros removes the worst outcomes disproportionately from poor families. The remaining poor children look better than the full group, so the gap between poor and rich families, and hence the slope, is understated. This is a sample selection problem.</p>
+      <p><strong>c)</strong> Lifecycle bias, which works like non-classical measurement error. At 30, children of rich parents have not yet reached their (higher) peak earnings, so the gap to poorer children is understated, and the slope is biased <em>downwards</em>. The authors show that the rank-rank slope stabilises by around age 30 (Section IV.B, Figure III), so the bias is small for ranks.</p>
+    </div></details>
+  </div>
+  <div class="q">
+    <div class="head">
+      <div class="lvl h">Question 3 · Identification</div>
+      <p>In the table on the page "What predicts mobility", a one-standard-deviation higher share of single mothers is associated with 3.07 percentiles lower absolute upward mobility (column 1, clustered s.e. 0.44).</p>
+      <ol type="a">
+        <li>A politician concludes: "If we reduce the share of single mothers in an area, children there will move up the ladder more." Name two reasons why this conclusion does not follow from the regression.</li>
+        <li>Adding state fixed effects reduces the coefficient to −2.37. Which comparison identifies the coefficient now, and which type of confounder does this remove?</li>
+        <li>Why are standard errors clustered by state? What would happen to the reported precision if we ignored this?</li>
+        <li>Propose a research design that could identify the causal effect of <em>areas</em> on children, and state its key identifying assumption.</li>
+      </ol>
+    </div>
+    <details><summary>Show solution</summary><div class="ans">
+      <p><strong>a)</strong> (1) <em>Omitted variables and sorting:</em> families are not randomly assigned to areas. Areas with many single mothers may also have weaker labour markets or other disadvantages that lower mobility, so E[ε | X] ≠ 0. (2) <em>Reverse causality:</em> low local opportunity may itself reduce marriage rates and raise the share of single mothers. Also, an association across areas says nothing about whether changing an individual family's structure would change that child's outcome.</p>
+      <p><strong>b)</strong> Only variation <em>within</em> states is used: areas are compared to other areas in the same state. This removes all confounders that are constant within a state, for example state laws, tax systems or regional history. Confounders that vary across areas within a state remain.</p>
+      <p><strong>c)</strong> Areas in the same state share policies and shocks, so their error terms are likely correlated. Treating 692 areas as independent observations would overstate the amount of information. Standard errors would be too small and significance too often claimed.</p>
+      <p><strong>d)</strong> A <em>movers design</em> (Chetty &amp; Hendren, 2018): compare children whose families moved to better or worse areas at <em>different ages</em>. If areas matter, outcomes should move closer to those of the destination the earlier the child moves. Key assumption: the timing of the move is unrelated to the child's potential outcomes. This can be tested, for example by comparing siblings who moved at different ages.</p>
+    </div></details>
+  </div>
+  <div class="pager"><a href="#table"><small>Previous</small>← What predicts mobility</a></div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <p><strong>Replication and website</strong> by __TEAM__ for Empirical Methods, University of Zurich, fall 2026.</p>
+  <p><strong>Paper.</strong> Chetty, R., Hendren, N., Kline, P. &amp; Saez, E. (2014). Where is the Land of Opportunity? The Geography of Intergenerational Mobility in the United States. <em>QJE</em> 129(4), 1553–1623.</p>
+  <p><strong>Data and code.</strong> <a href="https://opportunityinsights.org/paper/land-of-opportunity/">Opportunity Insights</a> · <a href="https://doi.org/10.7910/DVN/NALG3E">authors' replication package</a> · our replication code: <a href="https://github.com/nico2icon/ps3-replication">github.com/nico2icon/ps3-replication</a>.</p>
+</div></footer>
+
+<script>
+const DATA = __DATA__;
+
+// Table 3 of our report: columns (1)-(4), indexed by weights (w) and state FE (fe)
+const TABLE = {
+  labels: ["Segregation of poverty", "Income inequality (Gini)", "School quality (test scores)", "Social capital", "Share of single mothers"],
+  cols: {
+    "0-0": {b:[-0.842,-0.116,0.141,1.612,-3.069], se:[0.147,0.416,0.311,0.382,0.444], st:["***","","","***","***"], n:692},
+    "1-0": {b:[-0.117,0.233,0.057,0.642,-2.837], se:[0.323,0.329,0.546,0.388,0.572], st:["","","","","***"], n:692},
+    "0-1": {b:[-0.794,-0.072,0.816,0.523,-2.366], se:[0.139,0.230,0.314,0.263,0.423], st:["***","","**","*","***"], n:689},
+    "1-1": {b:[-0.794,0.482,0.737,-0.104,-1.715], se:[0.150,0.352,0.283,0.272,0.262], st:["***","","**","","***"], n:689}
+  }
+};
+
+const ACCENT = "#1d4ed8", WARM = "#ea580c", INK = "#0f172a", MUTED = "#64748b";
+const FONT = {family: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif", size: 13, color: INK};
+const CFG = {displayModeBar: false, responsive: true};
+
+// ---------- small OLS helper: (weighted) least squares via normal equations ----------
+function ols(X, y, w) {
+  const k = X[0].length, A = Array.from({length:k}, () => Array(k).fill(0)), c = Array(k).fill(0);
+  X.forEach((row, i) => { const wi = w ? w[i] : 1;
+    for (let a = 0; a < k; a++) { c[a] += wi * row[a] * y[i]; for (let b = 0; b < k; b++) A[a][b] += wi * row[a] * row[b]; } });
+  for (let i = 0; i < k; i++) {               // Gaussian elimination
+    let p = i; for (let r = i + 1; r < k; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+    [A[i], A[p]] = [A[p], A[i]]; [c[i], c[p]] = [c[p], c[i]];
+    for (let r = i + 1; r < k; r++) { const f = A[r][i] / A[i][i]; for (let s = i; s < k; s++) A[r][s] -= f * A[i][s]; c[r] -= f * c[i]; }
+  }
+  const b = Array(k).fill(0);
+  for (let i = k - 1; i >= 0; i--) { let s = c[i]; for (let j = i + 1; j < k; j++) s -= A[i][j] * b[j]; b[i] = s / A[i][i]; }
+  return b;
+}
+const fmt = (x, d=2) => (x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+
+// ---------- Chart 1: the income ladder ----------
+const OUT = {
+  rank:    {label: "Mean child income rank (percentile)", unit: "percentiles", noun: "the child's income rank", y: DATA.nat.rank},
+  college: {label: "Share of children attending college (%)", unit: "percentage points", noun: "the chance of attending college", y: DATA.nat.college},
+  teen:    {label: "Share of daughters with a teen birth (%)", unit: "percentage points", noun: "the chance of a teen birth", y: DATA.nat.teen}
+};
+let outcome = "rank";
+const P = DATA.nat.p, W = DATA.nat.n;
+
+function drawLadder() {
+  const o = OUT[outcome], y = o.y, pw = document.getElementById("pwToggle").checked;
+  let lo = +document.getElementById("kLo").value, hi = +document.getElementById("kHi").value;
+  document.getElementById("kLoOut").textContent = lo; document.getElementById("kHiOut").textContent = hi;
+  document.getElementById("kinkControls").style.display = pw ? "flex" : "none";
+
+  const lin = ols(P.map(p => [1, p - 0.5]), y, W);          // weighted linear fit, as in Table I
+  const traces = [{x: P, y, mode: "markers", type: "scatter", name: {rank: "Mean child rank per parent percentile", college: "Share attending college per parent percentile", teen: "Share with a teen birth per parent percentile"}[outcome],
+    marker: {color: ACCENT, size: 5, opacity: .55},
+    hovertemplate: "Parents at percentile %{x}<br>" + (outcome === "rank" ? "Child rank: %{y:.1f}" : "Share: %{y:.1f}%") + "<extra></extra>"},
+    {x: [0.5, 100.5], y: [lin[0], lin[0] + lin[1] * 100], mode: "lines", name: "Regression line",
+     line: {color: INK, width: 3}, hoverinfo: "skip"}];
+
+  const per10 = 10 * lin[1];
+  let html = `<strong>Regression line:</strong> slope = <span class="pill m">${fmt(lin[1], 3)}</span>. ` +
+    `Parents 10 percentiles higher → ${o.noun} is ${fmt(Math.abs(per10), 1)} ${o.unit} ${per10 >= 0 ? "higher" : "lower"}.`;
+
+  if (pw) {
+    const X = P.map(p => [1, Math.min(p, lo), Math.min(p, hi) - Math.min(p, lo), Math.max(p - hi, 0)]);
+    const b = ols(X, y);                                      // unweighted, as in our extension (Table 2)
+    const fx = [1, lo, hi, 100], fy = fx.map(p => b[0] + b[1] * Math.min(p, lo) + b[2] * (Math.min(p, hi) - Math.min(p, lo)) + b[3] * Math.max(p - hi, 0));
+    traces.push({x: fx, y: fy, mode: "lines+markers", name: "Separate slopes (our extension)",
+      line: {color: WARM, width: 3}, marker: {size: [0, 9, 9, 0], color: WARM}, hoverinfo: "skip"});
+    const ratio = b[1] / b[2];
+    html += `<br><strong>Separate slopes:</strong> bottom <span class="pill b">${fmt(b[1], 3)}</span> · middle <span class="pill m">${fmt(b[2], 3)}</span> · top <span class="pill b">${fmt(b[3], 3)}</span>. ` +
+      `Among the poorest ${lo}%, the line is <strong>${ratio.toFixed(1)} times as steep</strong> as in the middle.`;
+  }
+  document.getElementById("ladderReadout").innerHTML = html;
+
+  const ends = {rank: ["rank", ""], college: ["", "% go to college"], teen: ["", "% teen births"]}[outcome];
+  const lbl = v => ends[0] ? `${ends[0]} ${Math.round(v)}` : `${Math.round(v)}${ends[1]}`;
+  const ann = [
+    {x: 1, y: y[0], text: `Poorest 1% of parents<br>→ children: <b>${lbl(y[0])}</b>`, ax: outcome === "teen" ? 160 : 95, ay: outcome === "teen" ? 0 : 50},
+    {x: 100, y: y[99], text: `Richest 1% of parents<br>→ children: <b>${lbl(y[99])}</b>`, ax: -160, ay: 0}
+  ].map(a => Object.assign(a, {showarrow: true, arrowhead: 0, arrowcolor: MUTED, arrowwidth: 1, font: {size: 12, color: INK},
+     bgcolor: "rgba(255,255,255,.92)", bordercolor: "#e6e9ef", borderpad: 5, align: "left"}));
+  Plotly.react("ladderChart", traces, {
+    annotations: ann,
+    margin: {l: 58, r: 14, t: 56, b: 50}, font: FONT, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    xaxis: {title: "Parent income rank (percentile)", range: [0, 101], gridcolor: "#eef0f3", zeroline: false},
+    yaxis: {title: o.label, gridcolor: "#eef0f3", zeroline: false},
+    legend: {orientation: "h", x: 0, y: 1.02, yanchor: "bottom", bgcolor: "rgba(0,0,0,0)"}, hovermode: "closest"
+  }, CFG);
+}
+document.querySelectorAll("#outcomeSeg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#outcomeSeg button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+  outcome = b.dataset.k; drawLadder(); });
+["pwToggle", "kLo", "kHi"].forEach(id => document.getElementById(id).addEventListener("input", drawLadder));
+
+
+
+// ---------- Chart 2: places ----------
+const CZV = {
+  cs_fam_wkidsinglemom: {label: "Share of single mothers", pct: true},
+  cs00_seg_inc_pov25: {label: "Segregation of poverty (index)", pct: false},
+  gini99: {label: "Income inequality (Gini)", pct: false},
+  score_r: {label: "School quality (test scores)", pct: false},
+  scap_ski90pcm: {label: "Social capital (index)", pct: false}
+};
+function drawPlaces() {
+  const v = document.getElementById("czVar").value, wtd = document.getElementById("czWeight").checked, C = DATA.cz;
+  // draw big areas first, so that small areas stay visible on top
+  const ord = C.pop.map((_, i) => i).sort((a, c) => C.pop[c] - C.pop[a]);
+  const x = ord.map(i => CZV[v].pct ? 100 * C[v][i] : C[v][i]), y = ord.map(i => C.mob[i]), pop = ord.map(i => C.pop[i]);
+  const b = ols(x.map(t => [1, t]), y, wtd ? pop : null);
+  const mx = Math.min(...x), Mx = Math.max(...x);
+  const mean = a => a.reduce((s, t) => s + t, 0) / a.length;
+  const sd = Math.sqrt(mean(x.map(t => (t - mean(x)) ** 2)));
+  Plotly.react("czChart", [
+    {x, y, mode: "markers", type: "scatter",
+     customdata: ord.map(i => [C.name[i], C.state[i], C.pop[i].toLocaleString("en-US")]),
+     marker: {size: pop.map(p => Math.max(3.5, Math.sqrt(p) / 190)), color: y, colorscale: [[0, "#c9dcfa"], [0.5, "#5b8ff0"], [1, "#1e3a8a"]],
+              cmin: 30, cmax: 55, opacity: .88, line: {width: .7, color: "#fff"}},
+     hovertemplate: "<b>%{customdata[0]}, %{customdata[1]}</b><br>Absolute upward mobility: %{y:.1f}<br>" + CZV[v].label + ": %{x:.2f}<br>Population: %{customdata[2]}<extra></extra>", showlegend: false},
+    {x: [mx, Mx], y: [b[0] + b[1] * mx, b[0] + b[1] * Mx], mode: "lines", line: {color: INK, width: 3}, hoverinfo: "skip", showlegend: false}
+  ], {
+    margin: {l: 58, r: 10, t: 8, b: 50}, font: FONT, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    xaxis: {title: CZV[v].label + (CZV[v].pct ? " (%)" : ""), gridcolor: "#eef0f3", zeroline: false},
+    yaxis: {title: "Absolute upward mobility (rank 0–100)", gridcolor: "#eef0f3", zeroline: false}, hovermode: "closest"
+  }, CFG);
+  const eff = b[1] * sd;
+  document.getElementById("czReadout").innerHTML = `<strong>Trend line${wtd ? " (bigger areas count more)" : ""}:</strong> areas with clearly more of this feature (one standard deviation) have on average ` +
+    `<strong>${fmt(Math.abs(eff), 1)} percentiles ${eff >= 0 ? "higher" : "lower"}</strong> absolute upward mobility. <span class="note">One standard deviation is a typical difference between areas.</span>`;
+}
+["czVar", "czWeight"].forEach(id => document.getElementById(id).addEventListener("input", drawPlaces));
+
+// ---------- Interactive table ----------
+let tw = "0", tfe = "0";
+function drawTable() {
+  const c = TABLE.cols[`${tw}-${tfe}`], maxAbs = 4.5;
+  const col = {"0-0": 1, "1-0": 2, "0-1": 3, "1-1": 4}[`${tw}-${tfe}`];
+  document.querySelector("#regTable tbody").innerHTML = TABLE.labels.map((l, i) => {
+    const b = c.b[i], s = c.se[i], sig = c.st[i] !== "";
+    const pos = v => 50 + 50 * Math.max(-1, Math.min(1, v / maxAbs));
+    const left = Math.min(pos(0), pos(b)), width = Math.abs(pos(b) - pos(0));
+    const cl = pos(b - 1.96 * s), ch = pos(b + 1.96 * s);
+    return `<tr class="${sig ? "" : "insig"}"><td>${l}</td><td class="num"><strong>${fmt(b, 3)}</strong>${c.st[i]}</td><td class="num">(${s.toFixed(3)})</td>
+      <td class="bar"><div class="barbox"><div class="fill" style="left:${left}%;width:${width}%;background:${b < 0 ? WARM : ACCENT};opacity:${sig ? .85 : .3}"></div>
+      <div class="ci" style="left:${cl}%;width:${ch - cl}%"></div><div class="zero"></div></div></td></tr>`;
+  }).join("");
+  const desc = {
+    "0-0": "",
+    "1-0": " Only the share of single mothers still has a clear effect.",
+    "0-1": " School quality now has a clear effect; social capital gets smaller.",
+    "1-1": " Social capital drops to about zero; the share of single mothers still has a clear effect."
+  }[`${tw}-${tfe}`];
+  const setting = `${tw === "1" ? "bigger areas count more" : "every area counts the same"}, ${tfe === "1" ? "compared only within each state" : "compared across the whole US"}`;
+  document.getElementById("tableReadout").innerHTML = `<strong>Current setting:</strong> ${setting}.${desc}`;
+}
+function segHandler(id, set) {
+  document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+    document.querySelectorAll(`#${id} button`).forEach(x => x.classList.remove("on")); b.classList.add("on"); set(b.dataset.v); drawTable(); });
+}
+segHandler("wSeg", v => tw = v); segHandler("feSeg", v => tfe = v);
+
+drawLadder(); drawPlaces(); drawTable();
+
+// ---------- page navigation (one section visible at a time, address bar keeps the page) ----------
+const PAGE_IDS = [...document.querySelectorAll("section.page")].map(s => s.id);
+function showPage() {
+  const id = PAGE_IDS.includes(location.hash.slice(1)) ? location.hash.slice(1) : PAGE_IDS[0];
+  document.querySelectorAll("section.page").forEach(s => s.classList.toggle("on", s.id === id));
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+  const na = document.querySelector(`nav a[href="#${id}"]`); if (na.parentElement.scrollWidth > na.parentElement.clientWidth) na.parentElement.scrollLeft = na.offsetLeft - 40;
+  ["ladderChart", "czChart"].forEach(c => { const el = document.getElementById(c); if (el.offsetParent) Plotly.Plots.resize(el); });
+  window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0));
+}
+window.addEventListener("hashchange", showPage);
+window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 0));
+showPage();
+</script>
+</body>
+</html>
